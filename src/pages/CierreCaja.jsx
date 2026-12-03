@@ -4,47 +4,49 @@ import { useRestaurante } from "../context/RestauranteContext";
 import { generarPDFCierreCaja } from "../services/cierreCajaService";
 import "./CierreCaja.css";
 
-const hoyArgentina = () => {
-  const now = new Date();
-  const art = new Date(now.getTime() - 3 * 60 * 60 * 1000);
-  return art.toISOString().slice(0, 10);
+const TURNO_LABEL = {
+  mediodia: "🌞 Mediodía (11:00–19:59)",
+  noche: "🌙 Noche (20:00–04:59)",
 };
 
 const CierreCaja = ({ onVolver }) => {
   const {
-    obtenerVentasDelDia,
-    obtenerCierrePorFecha,
-    cerrarCajaDelDia,
+    obtenerVentasDelTurno,
+    obtenerCierrePorFechaTurno,
+    cerrarCajaDelTurno,
+    detectarTurnoActual,
     session,
   } = useRestaurante();
 
-  const [fecha, setFecha] = useState(hoyArgentina());
+  const turnoInicial = detectarTurnoActual();
+  const [fecha, setFecha] = useState(turnoInicial.fecha);
+  const [turno, setTurno] = useState(turnoInicial.turno);
   const [resumen, setResumen] = useState(null);
   const [cierre, setCierre] = useState(null);
   const [loading, setLoading] = useState(false);
   const [mensaje, setMensaje] = useState("");
   const [cerrando, setCerrando] = useState(false);
 
-  const cargar = async (f) => {
+  const cargar = async (f, t) => {
     setLoading(true);
     setMensaje("🔄 Cargando...");
     setResumen(null);
     setCierre(null);
 
-    const cierreResult = await obtenerCierrePorFecha(f);
+    const cierreResult = await obtenerCierrePorFechaTurno(f, t);
 
     if (cierreResult.success && cierreResult.data) {
       setCierre(cierreResult.data);
       setResumen(cierreResult.data.snapshot);
-      setMensaje("🔒 Este día ya fue cerrado");
+      setMensaje(`🔒 El turno ${t} del ${f} ya fue cerrado`);
     } else {
-      const ventasResult = await obtenerVentasDelDia(f);
+      const ventasResult = await obtenerVentasDelTurno(f, t);
       if (ventasResult.success) {
         setResumen(ventasResult.data);
         setMensaje(
           ventasResult.data.cantidadPedidos === 0
-            ? "ℹ️ Sin ventas registradas para esta fecha"
-            : `✅ ${ventasResult.data.cantidadPedidos} pedidos en el día`,
+            ? "ℹ️ Sin ventas registradas para este turno"
+            : `✅ ${ventasResult.data.cantidadPedidos} pedidos en el turno`,
         );
       } else {
         setMensaje(`❌ Error: ${ventasResult.error}`);
@@ -54,15 +56,15 @@ const CierreCaja = ({ onVolver }) => {
   };
 
   useEffect(() => {
-    cargar(fecha);
+    cargar(fecha, turno);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fecha]);
+  }, [fecha, turno]);
 
   const handleCerrarCaja = async () => {
     if (!resumen || resumen.cantidadPedidos === 0) return;
 
     const confirmar = confirm(
-      `¿Cerrar la caja del ${fecha}?\n\n` +
+      `¿Cerrar el turno ${turno} del ${fecha}?\n\n` +
         `Total: $${resumen.totalDia.toLocaleString("es-AR")}\n` +
         `Pedidos: ${resumen.cantidadPedidos}\n\n` +
         `⚠️ El cierre es INMUTABLE: no se puede deshacer.`,
@@ -70,12 +72,12 @@ const CierreCaja = ({ onVolver }) => {
     if (!confirmar) return;
 
     setCerrando(true);
-    setMensaje("🔄 Cerrando caja...");
+    setMensaje("🔄 Cerrando turno...");
 
-    const result = await cerrarCajaDelDia(fecha);
+    const result = await cerrarCajaDelTurno(fecha, turno);
     if (result.success) {
-      setMensaje("✅ Caja cerrada correctamente");
-      await cargar(fecha);
+      setMensaje("✅ Turno cerrado correctamente");
+      await cargar(fecha, turno);
     } else {
       setMensaje(`❌ ${result.error}`);
     }
@@ -108,7 +110,21 @@ const CierreCaja = ({ onVolver }) => {
           value={fecha}
           onChange={(e) => setFecha(e.target.value)}
         />
-        <button onClick={() => setFecha(hoyArgentina())}>Hoy</button>
+        <button
+          onClick={() => {
+            const t = detectarTurnoActual();
+            setFecha(t.fecha);
+            setTurno(t.turno);
+          }}
+        >
+          Hoy
+        </button>
+
+        <label style={{ marginLeft: "12px" }}>Turno:</label>
+        <select value={turno} onChange={(e) => setTurno(e.target.value)}>
+          <option value="mediodia">{TURNO_LABEL.mediodia}</option>
+          <option value="noche">{TURNO_LABEL.noche}</option>
+        </select>
       </div>
 
       {mensaje && <div className="mensaje-estado">{mensaje}</div>}
@@ -118,15 +134,24 @@ const CierreCaja = ({ onVolver }) => {
         <>
           {cierre && (
             <div className="aviso-cierre">
-              🔒 Cerrado el{" "}
-              {new Date(cierre.cerrado_at).toLocaleString("es-AR")}
+              🔒 Turno {cierre.turno === "mediodia" ? "Mediodía" : "Noche"} del{" "}
+              {fecha} cerrado el{" "}
+              {new Intl.DateTimeFormat("es-AR", {
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+                hour12: false,
+              }).format(new Date(cierre.cerrado_at))}
               {cierre.cerrado_por_email && ` por ${cierre.cerrado_por_email}`}
             </div>
           )}
 
           <div className="resumen-cards">
             <div className="card-total">
-              <span>Total del día</span>
+              <span>Total del turno</span>
               <strong>$ {resumen.totalDia.toLocaleString("es-AR")}</strong>
             </div>
             <div className="card-pedidos">
@@ -143,7 +168,7 @@ const CierreCaja = ({ onVolver }) => {
 
           {resumen.cantidadPedidos === 0 ? (
             <div className="sin-ventas">
-              📭 No hay ventas registradas para esta fecha.
+              📭 No hay ventas registradas para este turno.
             </div>
           ) : (
             <>
@@ -194,7 +219,7 @@ const CierreCaja = ({ onVolver }) => {
               </div>
 
               <div className="seccion">
-                <h2>🧾 Pedidos del día</h2>
+                <h2>🧾 Pedidos del turno</h2>
                 <table className="tabla-cierre">
                   <thead>
                     <tr>
@@ -209,12 +234,11 @@ const CierreCaja = ({ onVolver }) => {
                       <tr key={p.id_pedido}>
                         <td>#{p.id_pedido}</td>
                         <td>
-                          {new Date(
-                            p.fecha_pago || p.fecha_hora,
-                          ).toLocaleTimeString("es-AR", {
+                          {new Intl.DateTimeFormat("es-AR", {
                             hour: "2-digit",
                             minute: "2-digit",
-                          })}
+                            hour12: false,
+                          }).format(new Date(p.fecha_pago || p.fecha_hora))}
                         </td>
                         <td>{p.id_mesa}</td>
                         <td>$ {parseFloat(p.total).toLocaleString("es-AR")}</td>
@@ -231,7 +255,9 @@ const CierreCaja = ({ onVolver }) => {
                     onClick={handleCerrarCaja}
                     disabled={cerrando}
                   >
-                    {cerrando ? "⏳ Cerrando..." : "🔒 Cerrar Caja del Día"}
+                    {cerrando
+                      ? "⏳ Cerrando..."
+                      : `🔒 Cerrar Turno ${turno === "mediodia" ? "Mediodía" : "Noche"}`}
                   </button>
                 )}
                 <button className="btn-exportar" onClick={handleExportar}>
