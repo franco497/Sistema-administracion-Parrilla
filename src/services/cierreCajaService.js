@@ -2,7 +2,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
-// --- Helpers (mismos que pdfService.js) ---
 const limpiarTexto = (texto) => {
   if (!texto) return "";
   let limpio = texto.toString();
@@ -27,18 +26,35 @@ const formatearFecha = (fecha) =>
     day: "numeric",
   }).format(new Date(fecha));
 
+const formatearFechaHora24h = (fecha) =>
+  new Intl.DateTimeFormat("es-AR", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).format(new Date(fecha));
+
 const textoParaPDF = (texto) => {
   if (!texto) return "";
   return limpiarTexto(texto).replace(/\s+/g, " ").trim();
 };
 
+const TURNO_LABEL = {
+  mediodia: "Mediodía (11:00–19:59)",
+  noche: "Noche (20:00–04:59)",
+};
+
 /**
- * @param {Object} resumen  - snapshot del cierre o ventas del día
+ * @param {Object} resumen  - snapshot del cierre o ventas del turno
  * @param {Object} meta     - { cerradoPor, cerradoAt, esCierreOficial }
  */
 export const generarPDFCierreCaja = (resumen, meta = {}) => {
   const {
     fecha,
+    turno,
     totalDia,
     cantidadPedidos,
     ticketPromedio,
@@ -56,14 +72,8 @@ export const generarPDFCierreCaja = (resumen, meta = {}) => {
   const tableWidth = pageWidth - marginLeft - marginRight;
 
   const fechaLegible = textoParaPDF(formatearFecha(`${fecha}T12:00:00-03:00`));
-  const generado = new Intl.DateTimeFormat("es-AR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).format(new Date());
+  const turnoLabel = TURNO_LABEL[turno] || turno;
+  const generado = formatearFechaHora24h(new Date());
 
   // HEADER
   doc.setFontSize(24);
@@ -73,7 +83,7 @@ export const generarPDFCierreCaja = (resumen, meta = {}) => {
   doc.setFontSize(16);
   doc.setTextColor(50);
   doc.text(
-    esCierreOficial ? "CIERRE DE CAJA OFICIAL" : "REPORTE DE VENTAS DEL DÍA",
+    esCierreOficial ? "CIERRE DE CAJA OFICIAL" : "REPORTE DE VENTAS DEL TURNO",
     pageWidth / 2,
     30,
     { align: "center" },
@@ -82,23 +92,18 @@ export const generarPDFCierreCaja = (resumen, meta = {}) => {
   doc.setFontSize(10);
   doc.setTextColor(100);
   doc.text(`Fecha: ${fechaLegible}`, pageWidth / 2, 38, { align: "center" });
-  doc.text(`Generado: ${generado}`, pageWidth / 2, 43, { align: "center" });
+  doc.text(`Turno: ${turnoLabel}`, pageWidth / 2, 43, { align: "center" });
+  doc.text(`Generado: ${generado}`, pageWidth / 2, 48, { align: "center" });
 
   if (esCierreOficial && cerradoAt) {
-    const cerradoFormateado = new Intl.DateTimeFormat("es-AR", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    }).format(new Date(cerradoAt));
-
-    doc.text(`Cerrado: ${cerradoFormateado}`, pageWidth / 2, 48, {
-      align: "center",
-    });
+    doc.text(
+      `Cerrado: ${formatearFechaHora24h(cerradoAt)}`,
+      pageWidth / 2,
+      53,
+      { align: "center" },
+    );
     if (cerradoPor) {
-      doc.text(`Operador: ${textoParaPDF(cerradoPor)}`, pageWidth / 2, 53, {
+      doc.text(`Operador: ${textoParaPDF(cerradoPor)}`, pageWidth / 2, 58, {
         align: "center",
       });
     }
@@ -106,14 +111,14 @@ export const generarPDFCierreCaja = (resumen, meta = {}) => {
 
   doc.setDrawColor(200, 70, 0);
   doc.setLineWidth(0.5);
-  doc.line(marginLeft, 58, pageWidth - marginRight, 58);
+  doc.line(marginLeft, 63, pageWidth - marginRight, 63);
 
   // RESUMEN
   autoTable(doc, {
-    startY: 64,
+    startY: 69,
     head: [["RESUMEN", ""]],
     body: [
-      ["Total del día", formatearMoneda(totalDia)],
+      ["Total del turno", formatearMoneda(totalDia)],
       ["Cantidad de pedidos", String(cantidadPedidos)],
       ["Ticket promedio", formatearMoneda(ticketPromedio)],
     ],
@@ -177,10 +182,11 @@ export const generarPDFCierreCaja = (resumen, meta = {}) => {
     head: [["Pedido", "Hora pago", "Mesa", "Total"]],
     body: pedidos.map((p) => [
       `#${p.id_pedido}`,
-      new Date(p.fecha_pago || p.fecha_hora).toLocaleTimeString("es-AR", {
+      new Intl.DateTimeFormat("es-AR", {
         hour: "2-digit",
         minute: "2-digit",
-      }),
+        hour12: false,
+      }).format(new Date(p.fecha_pago || p.fecha_hora)),
       String(p.id_mesa),
       formatearMoneda(p.total),
     ]),
@@ -219,8 +225,9 @@ export const generarPDFCierreCaja = (resumen, meta = {}) => {
     align: "center",
   });
 
+  const turnoSuffix = turno === "mediodia" ? "Mediodia" : "Noche";
   const nombreArchivo = esCierreOficial
-    ? `Cierre_Caja_Oficial_${fecha}.pdf`
-    : `Reporte_Ventas_${fecha}.pdf`;
+    ? `Cierre_Caja_Oficial_${fecha}_${turnoSuffix}.pdf`
+    : `Reporte_Ventas_${fecha}_${turnoSuffix}.pdf`;
   doc.save(nombreArchivo);
 };

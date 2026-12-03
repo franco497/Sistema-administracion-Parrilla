@@ -1075,16 +1075,42 @@ export const RestauranteProvider = ({ children }) => {
   };
 
   // ==========================================
-  // CIERRE DE CAJA
+  // CIERRE DE CAJA — TURNOS
   // ==========================================
 
-  // --- Obtener ventas del día (solo lectura) ---
-  const obtenerVentasDelDia = async (fecha) => {
-    try {
-      const desde = new Date(`${fecha}T00:00:00-03:00`).toISOString();
-      const hasta = new Date(`${fecha}T23:59:59.999-03:00`).toISOString();
+  // --- Helper: calcular rango UTC de un turno ---
+  // - mediodia: fecha T11:00 → fecha T19:59:59.999 (ART)
+  // - noche:    fecha T20:00 → fecha+1 T04:59:59.999 (ART)
+  const calcularRangoTurno = (fecha, turno) => {
+    const esMediodia = turno === "mediodia";
+    const horaInicio = esMediodia ? "11:00:00" : "20:00:00";
+    const horaFin = esMediodia ? "19:59:59.999" : "04:59:59.999";
 
-      console.log("🔍 Buscando ventas del día:", { fecha, desde, hasta });
+    // Para turno noche, la fecha fin es el día siguiente
+    const fechaFin = esMediodia
+      ? fecha
+      : new Date(
+          new Date(`${fecha}T12:00:00-03:00`).getTime() + 24 * 60 * 60 * 1000,
+        )
+          .toISOString()
+          .slice(0, 10);
+
+    return {
+      desde: new Date(`${fecha}T${horaInicio}-03:00`).toISOString(),
+      hasta: new Date(`${fechaFin}T${horaFin}-03:00`).toISOString(),
+    };
+  };
+
+  // --- Obtener ventas del turno (solo lectura) ---
+  const obtenerVentasDelTurno = async (fecha, turno) => {
+    try {
+      const { desde, hasta } = calcularRangoTurno(fecha, turno);
+      console.log("🔍 Buscando ventas del turno:", {
+        fecha,
+        turno,
+        desde,
+        hasta,
+      });
 
       const { data, error } = await supabase
         .from("pedidos")
@@ -1162,6 +1188,7 @@ export const RestauranteProvider = ({ children }) => {
         success: true,
         data: {
           fecha,
+          turno,
           pedidos,
           totalDia,
           cantidadPedidos,
@@ -1171,18 +1198,19 @@ export const RestauranteProvider = ({ children }) => {
         },
       };
     } catch (error) {
-      console.error("❌ Error obteniendo ventas del día:", error);
+      console.error("❌ Error obteniendo ventas del turno:", error);
       return { success: false, error: error.message };
     }
   };
 
-  // --- Obtener cierre por fecha (null si no existe) ---
-  const obtenerCierrePorFecha = async (fecha) => {
+  // --- Obtener cierre por fecha + turno ---
+  const obtenerCierrePorFechaTurno = async (fecha, turno) => {
     try {
       const { data, error } = await supabase
         .from("cierres_caja")
         .select("*")
         .eq("fecha", fecha)
+        .eq("turno", turno)
         .maybeSingle();
 
       if (error) throw error;
@@ -1193,20 +1221,20 @@ export const RestauranteProvider = ({ children }) => {
     }
   };
 
-  // --- Cerrar caja del día (snapshot inmutable) ---
-  const cerrarCajaDelDia = async (fecha) => {
+  // --- Cerrar turno (snapshot inmutable) ---
+  const cerrarCajaDelTurno = async (fecha, turno) => {
     try {
-      const existente = await obtenerCierrePorFecha(fecha);
+      const existente = await obtenerCierrePorFechaTurno(fecha, turno);
       if (existente.success && existente.data) {
         return {
           success: false,
-          error: `La caja del ${fecha} ya fue cerrada el ${new Date(
+          error: `El turno ${turno} del ${fecha} ya fue cerrado el ${new Date(
             existente.data.cerrado_at,
           ).toLocaleString("es-AR")}`,
         };
       }
 
-      const ventas = await obtenerVentasDelDia(fecha);
+      const ventas = await obtenerVentasDelTurno(fecha, turno);
       if (!ventas.success) {
         return { success: false, error: ventas.error };
       }
@@ -1214,7 +1242,7 @@ export const RestauranteProvider = ({ children }) => {
       if (ventas.data.cantidadPedidos === 0) {
         return {
           success: false,
-          error: "No hay ventas registradas para cerrar",
+          error: "No hay ventas registradas para este turno",
         };
       }
 
@@ -1223,6 +1251,7 @@ export const RestauranteProvider = ({ children }) => {
         .insert([
           {
             fecha,
+            turno,
             total_dia: ventas.data.totalDia,
             cantidad_pedidos: ventas.data.cantidadPedidos,
             ticket_promedio: ventas.data.ticketPromedio,
@@ -1236,15 +1265,39 @@ export const RestauranteProvider = ({ children }) => {
 
       if (error) throw error;
 
-      console.log("✅ Caja cerrada:", data);
+      console.log("✅ Turno cerrado:", data);
       return { success: true, data };
     } catch (error) {
-      console.error("❌ Error cerrando caja:", error);
+      console.error("❌ Error cerrando turno:", error);
       if (error.code === "23505") {
-        return { success: false, error: "Ya existe un cierre para esa fecha" };
+        return {
+          success: false,
+          error: "Ya existe un cierre para ese turno y fecha",
+        };
       }
       return { success: false, error: error.message };
     }
+  };
+
+  // --- Detectar turno actual según hora ART (para default en UI) ---
+  const detectarTurnoActual = () => {
+    const now = new Date();
+    const art = new Date(now.getTime() - 3 * 60 * 60 * 1000);
+    const hora = art.getUTCHours();
+    const fechaHoy = art.toISOString().slice(0, 10);
+
+    if (hora >= 11 && hora < 20) {
+      return { fecha: fechaHoy, turno: "mediodia" };
+    }
+    if (hora >= 20) {
+      return { fecha: fechaHoy, turno: "noche" };
+    }
+    if (hora < 5) {
+      const ayer = new Date(art.getTime() - 24 * 60 * 60 * 1000);
+      return { fecha: ayer.toISOString().slice(0, 10), turno: "noche" };
+    }
+    // 05:00–10:59 → no hay turno activo, default al mediodía de hoy
+    return { fecha: fechaHoy, turno: "mediodia" };
   };
 
   const value = {
@@ -1280,10 +1333,12 @@ export const RestauranteProvider = ({ children }) => {
     eliminarMozo,
     restaurarMozo,
     recargarMozos,
-    // Cierre de Caja
-    obtenerVentasDelDia,
-    obtenerCierrePorFecha,
-    cerrarCajaDelDia,
+    // Cierre de Caja (turnos)
+    obtenerVentasDelTurno,
+    obtenerCierrePorFechaTurno,
+    cerrarCajaDelTurno,
+    detectarTurnoActual,
+    calcularRangoTurno,
   };
 
   return (

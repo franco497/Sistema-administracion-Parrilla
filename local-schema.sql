@@ -592,3 +592,23 @@ GRANT EXECUTE
 ON FUNCTION public.actualizar_pedido(INTEGER, JSONB)
 TO authenticated;
 
+-- ============================================
+-- TURNOS EN CIERRE DE CAJA
+-- ============================================
+
+-- 1. Agregar columna turno
+ALTER TABLE cierres_caja ADD COLUMN IF NOT EXISTS turno VARCHAR(20)
+  CHECK (turno IN ('mediodia', 'noche'));
+
+-- 2. Backfill: cierres existentes → mediodía (asumir que eran de día)
+UPDATE cierres_caja SET turno = 'mediodia' WHERE turno IS NULL;
+
+-- 3. Cambiar UNIQUE: de (fecha) a (fecha, turno)
+ALTER TABLE cierres_caja DROP CONSTRAINT IF EXISTS cierres_caja_fecha_key;
+ALTER TABLE cierres_caja ADD CONSTRAINT cierres_caja_fecha_turno_key UNIQUE (fecha, turno);
+
+-- 4. Índice compuesto para búsquedas
+CREATE INDEX IF NOT EXISTS idx_cierres_caja_fecha_turno ON cierres_caja(fecha, turno);
+
+-- 5. Hacer turno NOT NULL (después del backfill)
+ALTER TABLE cierres_caja ALTER COLUMN turno SET NOT NULL;
