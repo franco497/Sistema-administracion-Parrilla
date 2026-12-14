@@ -7,6 +7,7 @@ import { generarFacturaPDF, generarTicketPDF } from "../services/pdfService";
 import "./MesaView.css";
 import { supabase } from "../lib/supabase";
 import SelectorMozo from "../components/Mesas/SelectorMozo";
+import Swal from "sweetalert2";
 
 const MesaView = () => {
   const { mesaId } = useParams();
@@ -258,25 +259,34 @@ const MesaView = () => {
       return;
     }
 
-    const confirmar = confirm(`¿Cancelar el pedido de la Mesa ${mesaId}?`);
-    if (!confirmar) return;
+    const result = await Swal.fire({
+      title: "¿Cancelar pedido?",
+      html: `¿Cancelar el pedido de la <strong>Mesa ${mesaId}</strong>?<br><br>Esta acción no se puede deshacer.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#c62828",
+      cancelButtonColor: "#444",
+      confirmButtonText: "Sí, cancelar",
+      cancelButtonText: "Volver",
+    });
+
+    if (!result.isConfirmed) return;
 
     setLoading(true);
     setMensaje("🔄 Cancelando pedido...");
 
     try {
-      const result = await cancelarPedido(parseInt(mesaId));
-      if (result.success) {
+      const resultCancel = await cancelarPedido(parseInt(mesaId));
+      if (resultCancel.success) {
         setMensaje("✅ Pedido cancelado");
         setItemsPedido([]);
         setTotal(0);
 
-        // PERMANECER EN LA VISTA
         setTimeout(() => {
           setMensaje("");
         }, 2000);
       } else {
-        setMensaje(`❌ Error: ${result.error}`);
+        setMensaje(`❌ Error: ${resultCancel.error}`);
       }
     } catch (error) {
       console.error("Error cancelando:", error);
