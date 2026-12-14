@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useRestaurante } from "../context/RestauranteContext";
@@ -9,6 +8,7 @@ import "./Dashboard.css";
 import GestionProductos from "../components/Productos/GestionProductos";
 import GestionMozos from "../components/Mozos/GestionMozos";
 import CierreCaja from "./CierreCaja";
+import Footer from "../components/Footer";
 
 const Dashboard = () => {
   const { loading } = useRestaurante();
@@ -28,14 +28,14 @@ const Dashboard = () => {
     setVistaActual(obtenerVistaInicial());
   }, [location.search]);
 
-const handleSeleccionarModulo = (moduloId) => {
-  if (moduloId === "mesas") {
-    navigate("/dashboard?vista=mesas");
-    return;
-  }
+  const handleSeleccionarModulo = (moduloId) => {
+    if (moduloId === "mesas") {
+      navigate("/dashboard?vista=mesas");
+      return;
+    }
 
-  setVistaActual(moduloId);
-};
+    setVistaActual(moduloId);
+  };
 
   const handleVolverMenu = () => {
     setVistaActual("principal");
@@ -61,9 +61,7 @@ const handleSeleccionarModulo = (moduloId) => {
           <MenuPrincipal onSeleccionarModulo={handleSeleccionarModulo} />
         )}
 
-        {vistaActual === "mesas" && (
-          <GrillaMesas onVolver={handleVolverMenu} />
-        )}
+        {vistaActual === "mesas" && <GrillaMesas onVolver={handleVolverMenu} />}
 
         {vistaActual === "cargar" && (
           <GestionProductos onVolver={handleVolverMenu} />
@@ -77,6 +75,7 @@ const handleSeleccionarModulo = (moduloId) => {
           <GestionMozos onVolver={handleVolverMenu} />
         )}
       </div>
+      <Footer />
     </>
   );
 };
