@@ -191,66 +191,72 @@ const MesaView = () => {
     }, 1500);
   };
 
-  const handleCobrar = async () => {
-    if (itemsPedido.length === 0) {
-      setMensaje("⚠️ No hay items para cobrar");
-      setTimeout(() => setMensaje(""), 3000);
-      return;
-    }
+const handleCobrar = async () => {
+  if (itemsPedido.length === 0) {
+    setMensaje("⚠️ No hay items para cobrar");
+    setTimeout(() => setMensaje(""), 3000);
+    return;
+  }
 
-    const nombreCliente = nombreReservaLocal || "Consumidor Final";
-    const confirmar = confirm(
-      `¿Cobrar $${total.toLocaleString()} de la Mesa ${mesaId}?\n\n` +
-        `Cliente: ${nombreCliente}`,
-    );
+  const nombreCliente = nombreReservaLocal || "Consumidor Final";
 
-    if (!confirmar) return;
+  const result = await Swal.fire({
+    title: "¿Cobrar pedido?",
+    html: `¿Cobrar <strong>$${total.toLocaleString()}</strong> de la Mesa ${mesaId}?<br><br>Cliente: <strong>${nombreCliente}</strong>`,
+    icon: "question",
+    showCancelButton: true,
+    confirmButtonColor: "#ff4500",
+    cancelButtonColor: "#444",
+    confirmButtonText: "Sí, cobrar",
+    cancelButtonText: "Cancelar",
+  });
 
-    setLoading(true);
-    setMensaje("🔄 Procesando cobro...");
+  if (!result.isConfirmed) return;
 
-    try {
-      const result = await cobrarPedido(parseInt(mesaId));
-      if (result.success) {
-        const pedidoCompleto = {
-          id_pedido: result.pedidoId,
-          total: result.total,
-          estado: "pagado",
-          created_at: new Date().toISOString(),
-        };
+  setLoading(true);
+  setMensaje("🔄 Procesando cobro...");
 
-        try {
-          generarTicketPDF(
-            pedidoCompleto,
-            itemsPedido,
-            parseInt(mesaId),
-            { nombre: nombreCliente }, // ← Cliente (igual que antes)
-            mozoActual, // ← MOZO (NUEVO)
-          );
-          console.log("✅ Ticket generado correctamente");
-        } catch (pdfError) {
-          console.error("Error generando PDF:", pdfError);
-        }
+  try {
+    const resultCobro = await cobrarPedido(parseInt(mesaId));
+    if (resultCobro.success) {
+      const pedidoCompleto = {
+        id_pedido: resultCobro.pedidoId,
+        total: resultCobro.total,
+        estado: "pagado",
+        created_at: new Date().toISOString(),
+      };
 
-        setMensaje(`✅ Cobrado: $${result.total.toLocaleString()}`);
-        setItemsPedido([]);
-        setTotal(0);
-
-        // Redirigir a la grilla de mesas después de cobrar
-        setTimeout(() => {
-          setMensaje("");
-          navigate("/dashboard?vista=mesas");
-        }, 1500);
-      } else {
-        setMensaje(`❌ Error al cobrar: ${result.error}`);
+      try {
+        generarTicketPDF(
+          pedidoCompleto,
+          itemsPedido,
+          parseInt(mesaId),
+          { nombre: nombreCliente },
+          mozoActual,
+        );
+        console.log("✅ Ticket generado correctamente");
+      } catch (pdfError) {
+        console.error("Error generando PDF:", pdfError);
       }
-    } catch (error) {
-      console.error("Error cobrando:", error);
-      setMensaje("❌ Error al procesar el cobro");
-    } finally {
-      setLoading(false);
+
+      setMensaje(`✅ Cobrado: $${resultCobro.total.toLocaleString()}`);
+      setItemsPedido([]);
+      setTotal(0);
+
+      setTimeout(() => {
+        setMensaje("");
+        navigate("/dashboard?vista=mesas");
+      }, 1500);
+    } else {
+      setMensaje(`❌ Error al cobrar: ${resultCobro.error}`);
     }
-  };
+  } catch (error) {
+    console.error("Error cobrando:", error);
+    setMensaje("❌ Error al procesar el cobro");
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleCancelarPedido = async () => {
     if (!pedidoId) {
