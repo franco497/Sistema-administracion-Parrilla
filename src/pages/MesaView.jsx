@@ -191,72 +191,72 @@ const MesaView = () => {
     }, 1500);
   };
 
-const handleCobrar = async () => {
-  if (itemsPedido.length === 0) {
-    setMensaje("⚠️ No hay items para cobrar");
-    setTimeout(() => setMensaje(""), 3000);
-    return;
-  }
-
-  const nombreCliente = nombreReservaLocal || "Consumidor Final";
-
-  const result = await Swal.fire({
-    title: "¿Cobrar pedido?",
-    html: `¿Cobrar <strong>$${total.toLocaleString()}</strong> de la Mesa ${mesaId}?<br><br>Cliente: <strong>${nombreCliente}</strong>`,
-    icon: "question",
-    showCancelButton: true,
-    confirmButtonColor: "#ff4500",
-    cancelButtonColor: "#444",
-    confirmButtonText: "Sí, cobrar",
-    cancelButtonText: "Cancelar",
-  });
-
-  if (!result.isConfirmed) return;
-
-  setLoading(true);
-  setMensaje("🔄 Procesando cobro...");
-
-  try {
-    const resultCobro = await cobrarPedido(parseInt(mesaId));
-    if (resultCobro.success) {
-      const pedidoCompleto = {
-        id_pedido: resultCobro.pedidoId,
-        total: resultCobro.total,
-        estado: "pagado",
-        created_at: new Date().toISOString(),
-      };
-
-      try {
-        generarTicketPDF(
-          pedidoCompleto,
-          itemsPedido,
-          parseInt(mesaId),
-          { nombre: nombreCliente },
-          mozoActual,
-        );
-        console.log("✅ Ticket generado correctamente");
-      } catch (pdfError) {
-        console.error("Error generando PDF:", pdfError);
-      }
-
-      setMensaje(`✅ Cobrado: $${resultCobro.total.toLocaleString()}`);
-      setItemsPedido([]);
-      setTotal(0);
-
-      setTimeout(() => {
-        setMensaje("");
-        navigate("/dashboard?vista=mesas");
-      }, 1500);
-    } else {
-      setMensaje(`❌ Error al cobrar: ${resultCobro.error}`);
+  const handleCobrar = async () => {
+    if (itemsPedido.length === 0) {
+      setMensaje("⚠️ No hay items para cobrar");
+      setTimeout(() => setMensaje(""), 3000);
+      return;
     }
-  } catch (error) {
-    console.error("Error cobrando:", error);
-    setMensaje("❌ Error al procesar el cobro");
-  } finally {
-    setLoading(false);
-  }
-};
+
+    const nombreCliente = nombreReservaLocal || "Consumidor Final";
+
+    const result = await Swal.fire({
+      title: "¿Cobrar pedido?",
+      html: `¿Cobrar <strong>$${total.toLocaleString()}</strong> de la Mesa ${mesaId}?<br><br>Cliente: <strong>${nombreCliente}</strong>`,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: "#ff4500",
+      cancelButtonColor: "#444",
+      confirmButtonText: "Sí, cobrar",
+      cancelButtonText: "Cancelar",
+    });
+
+    if (!result.isConfirmed) return;
+
+    setLoading(true);
+    setMensaje("🔄 Procesando cobro...");
+
+    try {
+      const resultCobro = await cobrarPedido(parseInt(mesaId));
+      if (resultCobro.success) {
+        const pedidoCompleto = {
+          id_pedido: resultCobro.pedidoId,
+          total: resultCobro.total,
+          estado: "pagado",
+          created_at: new Date().toISOString(),
+        };
+
+        try {
+          generarTicketPDF(
+            pedidoCompleto,
+            itemsPedido,
+            parseInt(mesaId),
+            { nombre: nombreCliente },
+            mozoActual,
+          );
+          console.log("✅ Ticket generado correctamente");
+        } catch (pdfError) {
+          console.error("Error generando PDF:", pdfError);
+        }
+
+        setMensaje(`✅ Cobrado: $${resultCobro.total.toLocaleString()}`);
+        setItemsPedido([]);
+        setTotal(0);
+
+        setTimeout(() => {
+          setMensaje("");
+          navigate("/dashboard?vista=mesas");
+        }, 1500);
+      } else {
+        setMensaje(`❌ Error al cobrar: ${resultCobro.error}`);
+      }
+    } catch (error) {
+      console.error("Error cobrando:", error);
+      setMensaje("❌ Error al procesar el cobro");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleCancelarPedido = async () => {
     if (!pedidoId) {
@@ -308,20 +308,28 @@ const handleCobrar = async () => {
       return;
     }
 
-    const confirmar = confirm(
-      `¿Cancelar reserva de ${reservaExistente.nombre_cliente}?`,
-    );
-    if (!confirmar) return;
+    const result = await Swal.fire({
+      title: "¿Cancelar reserva?",
+      html: `¿Cancelar la reserva de <strong>${reservaExistente.nombre_cliente}</strong>?<br><br>La mesa volverá a estar disponible.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#c62828",
+      cancelButtonColor: "#444",
+      confirmButtonText: "Sí, cancelar",
+      cancelButtonText: "Volver",
+    });
+
+    if (!result.isConfirmed) return;
 
     setLoading(true);
     setMensaje("🔄 Cancelando reserva...");
 
     try {
-      const result = await cancelarReserva(
+      const resultCancel = await cancelarReserva(
         parseInt(mesaId),
         reservaExistente.id_reserva,
       );
-      if (result.success) {
+      if (resultCancel.success) {
         setMensaje("✅ Reserva cancelada");
         setNombreReservaLocal("");
         setMostrarFormularioReserva(false);

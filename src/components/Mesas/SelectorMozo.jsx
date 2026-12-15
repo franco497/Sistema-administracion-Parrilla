@@ -1,15 +1,15 @@
 // src/components/Mesas/SelectorMozo.jsx
 import React, { useState } from "react";
-import "./SelectorMozo.css";
+import Swal from "sweetalert2";
+import "./SelectorMozo.css"; // 👈 mantener el CSS del cliente
 
-// ✅ Asegurar que todos los props están correctos
 const SelectorMozo = ({
-  mesaId,           // ID de la mesa
-  mozos,            // Lista de mozos disponibles
-  mozoActual,       // Nombre del mozo asignado (string o null)
-  onAsignar,        // Función para asignar mozo
-  onRemover,        // Función para remover mozo
-  loading,          // Estado de carga
+  mesaId,
+  mozos,
+  mozoActual,
+  onAsignar,
+  onRemover,
+  loading,
 }) => {
   const [mostrarSelector, setMostrarSelector] = useState(false);
 
@@ -18,15 +18,26 @@ const SelectorMozo = ({
     setMostrarSelector(false);
   };
 
-  const handleRemoverMozo = () => {
-    if (confirm("¿Quitar mozo asignado a esta mesa?")) {
+  const handleRemoverMozo = async () => {
+    const result = await Swal.fire({
+      title: "¿Quitar mozo?",
+      text: "¿Quitar el mozo asignado a esta mesa?",
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: "#c62828",
+      cancelButtonColor: "#444",
+      confirmButtonText: "Sí, quitar",
+      cancelButtonText: "Cancelar",
+    });
+
+    if (result.isConfirmed) {
       onRemover(mesaId);
       setMostrarSelector(false);
     }
   };
 
-  console.log('🔍 SelectorMozo - mozoActual:', mozoActual);
-  console.log('🔍 SelectorMozo - mesaId:', mesaId);
+  console.log("🔍 SelectorMozo - mozoActual:", mozoActual);
+  console.log("🔍 SelectorMozo - mesaId:", mesaId);
 
   return (
     <div className="selector-mozo">
@@ -72,9 +83,7 @@ const SelectorMozo = ({
                 onClick={() => handleAsignarMozo(mozo.id_mozo)}
                 disabled={loading}
               >
-                <span className="mozo-opcion-nombre">
-                  {mozo.nombre}
-                </span>
+                <span className="mozo-opcion-nombre">{mozo.nombre}</span>
               </button>
             ))
           )}
