@@ -1,0 +1,57 @@
+/* src/components/Pagination.css */
+.paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 10px 0;
+}
+
+.btn-pagina {
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.btn-pagina:hover:not(:disabled) {
+  background: rgba(255, 69, 0, 0.2);
+  border-color: #ff4500;
+  transform: translateY(-1px);
+}
+
+.btn-pagina:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.paginacion-info {
+  color: #888;
+  font-size: 0.9rem;
+  font-weight: 500;
+  min-width: 120px;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .paginacion {
+    gap: 8px;
+  }
+
+  .btn-pagina {
+    padding: 8px 12px;
+    font-size: 0.8rem;
+  }
+
+  .paginacion-info {
+    font-size: 0.8rem;
+    min-width: auto;
+  }
+}

@@ -1,9 +1,11 @@
 // src/components/Productos/GestionProductos.jsx
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useRestaurante } from "../../context/RestauranteContext";
 import FormularioProducto from "./FormularioProducto";
 import "./GestionProductos.css";
 import Swal from "sweetalert2";
+import Pagination from "../Pagination";
+import { usePagination } from "../../hooks/usePagination";
 
 const GestionProductos = ({ onVolver }) => {
   const {
@@ -51,6 +53,19 @@ const GestionProductos = ({ onVolver }) => {
 
     return filtrados.sort((a, b) => a.nombre.localeCompare(b.nombre));
   }, [productos, busqueda, filtroCategoria, filtroEstado]);
+
+  // ==========================================
+  // PAGINACIÓN (10 productos por página)
+  // ==========================================
+  const itemsPerPage = 10;
+
+  const { currentPage, totalPages, paginatedItems, setCurrentPage } =
+    usePagination(productosFiltrados, { itemsPerPage });
+
+  // Resetear a página 1 cuando cambian los filtros
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [busqueda, filtroCategoria, filtroEstado]);
 
   const getNombreCategoria = (idCategoria) => {
     const cat = categorias.find((c) => c.id_categoria === idCategoria);
@@ -210,12 +225,13 @@ const GestionProductos = ({ onVolver }) => {
 
       {/* Contador */}
       <div className="gestion-contador">
-        Mostrando {productosFiltrados.length} de {productos.length} productos
+        Mostrando {paginatedItems.length} de {productosFiltrados.length} productos
+        filtrados (total: {productos.length})
       </div>
 
       {/* Tabla */}
       <div className="gestion-tabla-wrapper">
-        {productosFiltrados.length === 0 ? (
+        {paginatedItems.length === 0 ? (
           <p className="sin-productos">
             {busqueda || filtroCategoria
               ? "No se encontraron productos con esos filtros"
@@ -233,7 +249,7 @@ const GestionProductos = ({ onVolver }) => {
               </tr>
             </thead>
             <tbody>
-              {productosFiltrados.map((producto) => (
+              {paginatedItems.map((producto) => (
                 <tr
                   key={producto.id_producto}
                   className={producto.activo === false ? "fila-inactiva" : ""}
@@ -285,6 +301,13 @@ const GestionProductos = ({ onVolver }) => {
           </table>
         )}
       </div>
+
+      {/* Paginación */}
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+      />
 
       {/* Formulario modal */}
       {mostrarFormulario && (

@@ -1,9 +1,11 @@
 // src/components/Mozos/GestionMozos.jsx
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useRestaurante } from "../../context/RestauranteContext";
 import FormularioMozo from "./FormularioMozo";
 import "./GestionMozos.css";
 import Swal from "sweetalert2";
+import Pagination from "../Pagination";
+import { usePagination } from "../../hooks/usePagination";
 
 const GestionMozos = ({ onVolver }) => {
   const { mozos, crearMozo, actualizarMozo, eliminarMozo, restaurarMozo } =
@@ -37,6 +39,19 @@ const GestionMozos = ({ onVolver }) => {
 
     return filtrados.sort((a, b) => a.nombre.localeCompare(b.nombre));
   }, [mozos, busqueda, filtroEstado]);
+
+  // ==========================================
+  // PAGINACIÓN (10 mozos por página)
+  // ==========================================
+  const itemsPerPage = 10;
+
+  const { currentPage, totalPages, paginatedItems, setCurrentPage } =
+    usePagination(mozosFiltrados, { itemsPerPage });
+
+  // Resetear a página 1 cuando cambian los filtros
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [busqueda, filtroEstado]);
 
   const handleNuevoMozo = () => {
     setMozoEditando(null);
@@ -173,12 +188,13 @@ const GestionMozos = ({ onVolver }) => {
 
       {/* Contador */}
       <div className="gestion-contador">
-        Mostrando {mozosFiltrados.length} de {mozos.length} mozos
+        Mostrando {paginatedItems.length} de {mozosFiltrados.length} mozos
+        filtrados (total: {mozos.length})
       </div>
 
       {/* Tabla */}
       <div className="gestion-tabla-wrapper">
-        {mozosFiltrados.length === 0 ? (
+        {paginatedItems.length === 0 ? (
           <p className="sin-mozos">
             {busqueda
               ? "No se encontraron mozos con ese filtro"
@@ -194,7 +210,7 @@ const GestionMozos = ({ onVolver }) => {
               </tr>
             </thead>
             <tbody>
-              {mozosFiltrados.map((mozo) => (
+              {paginatedItems.map((mozo) => (
                 <tr
                   key={mozo.id_mozo}
                   className={mozo.activo === false ? "fila-inactiva" : ""}
@@ -242,6 +258,13 @@ const GestionMozos = ({ onVolver }) => {
           </table>
         )}
       </div>
+
+      {/* Paginación */}
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+      />
 
       {/* Formulario modal */}
       {mostrarFormulario && (
