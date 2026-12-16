@@ -1,3 +1,4 @@
+// src/pages/Dashboard.jsx
 import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useRestaurante } from "../context/RestauranteContext";
@@ -53,30 +54,35 @@ const Dashboard = () => {
   }
 
   return (
-    <>
+    <div className="dashboard-layout">
       <Navbar />
 
-      <div className="dashboard-container">
-        {vistaActual === "principal" && (
-          <MenuPrincipal onSeleccionarModulo={handleSeleccionarModulo} />
-        )}
+      <main className="dashboard-main">
+        <div className="dashboard-container">
+          {vistaActual === "principal" && (
+            <MenuPrincipal onSeleccionarModulo={handleSeleccionarModulo} />
+          )}
 
-        {vistaActual === "mesas" && <GrillaMesas onVolver={handleVolverMenu} />}
+          {vistaActual === "mesas" && (
+            <GrillaMesas onVolver={handleVolverMenu} />
+          )}
 
-        {vistaActual === "cargar" && (
-          <GestionProductos onVolver={handleVolverMenu} />
-        )}
+          {vistaActual === "cargar" && (
+            <GestionProductos onVolver={handleVolverMenu} />
+          )}
 
-        {vistaActual === "cierre-caja" && (
-          <CierreCaja onVolver={handleVolverMenu} />
-        )}
+          {vistaActual === "cierre-caja" && (
+            <CierreCaja onVolver={handleVolverMenu} />
+          )}
 
-        {vistaActual === "mozos" && (
-          <GestionMozos onVolver={handleVolverMenu} />
-        )}
-      </div>
+          {vistaActual === "mozos" && (
+            <GestionMozos onVolver={handleVolverMenu} />
+          )}
+        </div>
+      </main>
+
       <Footer />
-    </>
+    </div>
   );
 };
 

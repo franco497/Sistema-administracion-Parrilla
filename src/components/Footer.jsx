@@ -13,8 +13,8 @@ const Footer = () => {
 
           {/* Sección 2: Contacto */}
           <div className="footer-section">
-             <h3 className="footer-name"></h3> 
-             <p className="contact-label"></p> 
+            <h3 className="footer-name"></h3>
+            <p className="contact-label"></p>
             {/* <div className="contact-email"></div> */}
           </div>
         </div>
