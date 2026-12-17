@@ -1,10 +1,23 @@
 /* src/pages/MesaView.css */
 
-.mesa-view-container {
+/* .mesa-view-container {
   min-height: 100vh;
   background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
   padding: 20px;
   color: #fff;
+}
+ */
+
+/* src/pages/MesaView.css */
+.mesa-view-container {
+  width: 100%;
+  max-width: 1100px; /* igual que CierreCaja */
+  margin: 0 auto;
+  padding: 20px;
+  box-sizing: border-box;
+  color: #fff;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  /* min-height: 100vh;  ← quitar si MesaView está dentro del dashboard-layout */
 }
 
 /* HEADER */
