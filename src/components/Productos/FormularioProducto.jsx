@@ -1,6 +1,8 @@
 // src/components/Productos/FormularioProducto.jsx
 import React, { useState, useEffect } from "react";
 import "./FormularioProducto.css";
+import Pagination from "../Pagination";
+import { usePagination } from "../../hooks/usePagination";
 
 const FormularioProducto = ({
   producto,

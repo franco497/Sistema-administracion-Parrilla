@@ -1,8 +1,11 @@
 // src/components/Productos/GestionProductos.jsx
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useRestaurante } from "../../context/RestauranteContext";
 import FormularioProducto from "./FormularioProducto";
 import "./GestionProductos.css";
+import Swal from "sweetalert2";
+import Pagination from "../Pagination";
+import { usePagination } from "../../hooks/usePagination";
 
 const GestionProductos = ({ onVolver }) => {
   const {
@@ -51,6 +54,19 @@ const GestionProductos = ({ onVolver }) => {
     return filtrados.sort((a, b) => a.nombre.localeCompare(b.nombre));
   }, [productos, busqueda, filtroCategoria, filtroEstado]);
 
+  // ==========================================
+  // PAGINACIÓN (10 productos por página)
+  // ==========================================
+  const itemsPerPage = 10;
+
+  const { currentPage, totalPages, paginatedItems, setCurrentPage } =
+    usePagination(productosFiltrados, { itemsPerPage });
+
+  // Resetear a página 1 cuando cambian los filtros
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [busqueda, filtroCategoria, filtroEstado]);
+
   const getNombreCategoria = (idCategoria) => {
     const cat = categorias.find((c) => c.id_categoria === idCategoria);
     return cat?.nombre || "Sin categoría";
@@ -67,31 +83,52 @@ const GestionProductos = ({ onVolver }) => {
   };
 
   const handleEliminarProducto = async (producto) => {
-    const confirmar = window.confirm(
-      `¿Eliminar el producto "${producto.nombre}"?\n\n` +
-        `Se marcará como inactivo y podrá restaurarse después.`,
-    );
-    if (!confirmar) return;
+    // ✅ SweetAlert2 en lugar de window.confirm
+    const result = await Swal.fire({
+      title: "¿Eliminar producto?",
+      html: `¿Eliminar el producto <strong>"${producto.nombre}"</strong>?<br><br>Se marcará como inactivo y podrá restaurarse después.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#c62828",
+      cancelButtonColor: "#444",
+      confirmButtonText: "Sí, eliminar",
+      cancelButtonText: "Cancelar",
+    });
+
+    if (!result.isConfirmed) return;
 
     setLoading(true);
-    const result = await eliminarProducto(producto.id_producto);
-    if (result.success) {
+    const resultDelete = await eliminarProducto(producto.id_producto);
+    if (resultDelete.success) {
       setMensaje(`✅ "${producto.nombre}" eliminado`);
       setTimeout(() => setMensaje(""), 2500);
     } else {
-      setMensaje(`❌ Error: ${result.error}`);
+      setMensaje(`❌ Error: ${resultDelete.error}`);
     }
     setLoading(false);
   };
 
   const handleRestaurarProducto = async (producto) => {
+    const result = await Swal.fire({
+      title: "¿Restaurar producto?",
+      html: `¿Restaurar el producto <strong>"${producto.nombre}"</strong>?<br><br>Volverá a estar activo.`,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: "#2d6a4f",
+      cancelButtonColor: "#444",
+      confirmButtonText: "Sí, restaurar",
+      cancelButtonText: "Cancelar",
+    });
+
+    if (!result.isConfirmed) return;
+
     setLoading(true);
-    const result = await restaurarProducto(producto.id_producto);
-    if (result.success) {
+    const resultRestore = await restaurarProducto(producto.id_producto);
+    if (resultRestore.success) {
       setMensaje(`✅ "${producto.nombre}" restaurado`);
       setTimeout(() => setMensaje(""), 2500);
     } else {
-      setMensaje(`❌ Error: ${result.error}`);
+      setMensaje(`❌ Error: ${resultRestore.error}`);
     }
     setLoading(false);
   };
@@ -188,12 +225,13 @@ const GestionProductos = ({ onVolver }) => {
 
       {/* Contador */}
       <div className="gestion-contador">
-        Mostrando {productosFiltrados.length} de {productos.length} productos
+        Mostrando {paginatedItems.length} de {productosFiltrados.length} productos
+        filtrados (total: {productos.length})
       </div>
 
       {/* Tabla */}
       <div className="gestion-tabla-wrapper">
-        {productosFiltrados.length === 0 ? (
+        {paginatedItems.length === 0 ? (
           <p className="sin-productos">
             {busqueda || filtroCategoria
               ? "No se encontraron productos con esos filtros"
@@ -211,7 +249,7 @@ const GestionProductos = ({ onVolver }) => {
               </tr>
             </thead>
             <tbody>
-              {productosFiltrados.map((producto) => (
+              {paginatedItems.map((producto) => (
                 <tr
                   key={producto.id_producto}
                   className={producto.activo === false ? "fila-inactiva" : ""}
@@ -263,6 +301,13 @@ const GestionProductos = ({ onVolver }) => {
           </table>
         )}
       </div>
+
+      {/* Paginación */}
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+      />
 
       {/* Formulario modal */}
       {mostrarFormulario && (

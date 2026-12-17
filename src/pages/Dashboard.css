@@ -1,9 +1,27 @@
 /* src/pages/Dashboard.css */
-.dashboard-container {
+
+/* Layout general: Navbar arriba, contenido al medio, Footer al fondo */
+.dashboard-layout {
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
   background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+}
+
+.dashboard-main {
+  flex: 1 0 auto; /* crece para empujar el footer al fondo */
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-container {
+  flex: 1 0 auto;
+  min-height: auto; /* ya no necesita 100vh, lo maneja .dashboard-layout */
+  background: transparent; /* el fondo lo pone .dashboard-layout */
   padding: 20px;
   padding-top: 90px;
+  display: flex;
+  flex-direction: column;
 }
 
 .loading-container {
@@ -30,3 +48,51 @@
   font-size: 1.1rem;
 }
 
+/* ==========================================================================
+   FIX: Restablecer max-width de cada pantalla
+   Se aplica solo a los contenedores raíz de cada módulo.
+   ========================================================================== */
+
+/* Dashboard (Menú Principal) */
+.dashboard-container > .menu-principal,
+.dashboard-container > .menu-principal-container {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* MesaView */
+.mesa-view-container {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* GestionProductos */
+.gestion-productos {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+/* GestionMozos */
+.gestion-mozos {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+/* CierreCaja (por si acaso, ya lo tiene pero lo reforzamos) */
+.cierre-caja-container {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px;
+  box-sizing: border-box;
+}

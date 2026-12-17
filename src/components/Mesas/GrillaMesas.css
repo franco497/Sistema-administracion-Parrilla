@@ -1,8 +1,11 @@
 /* src/components/Mesas/GrillaMesas.css */
 .grilla-mesas-container {
+  width: 100%;
   max-width: 1200px;
-  margin: 0 auto;
+  margin: 0 0;
   padding: 20px;
+  box-sizing: border-box;
+  align-self: center;
 }
 
 .encabezado-seccion {

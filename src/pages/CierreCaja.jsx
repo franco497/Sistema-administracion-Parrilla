@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { useRestaurante } from "../context/RestauranteContext";
 import { generarPDFCierreCaja } from "../services/cierreCajaService";
 import "./CierreCaja.css";
+import Swal from "sweetalert2";
 
 const TURNO_LABEL = {
   mediodia: "🌞 Mediodía (11:00–19:59)",
@@ -63,23 +64,33 @@ const CierreCaja = ({ onVolver }) => {
   const handleCerrarCaja = async () => {
     if (!resumen || resumen.cantidadPedidos === 0) return;
 
-    const confirmar = confirm(
-      `¿Cerrar el turno ${turno} del ${fecha}?\n\n` +
-        `Total: $${resumen.totalDia.toLocaleString("es-AR")}\n` +
-        `Pedidos: ${resumen.cantidadPedidos}\n\n` +
-        `⚠️ El cierre es INMUTABLE: no se puede deshacer.`,
-    );
-    if (!confirmar) return;
+    const result = await Swal.fire({
+      title: "¿Cerrar turno?",
+      html: `
+      ¿Cerrar el turno <strong>${turno}</strong> del <strong>${fecha}</strong>?<br><br>
+      Total: <strong>$${resumen.totalDia.toLocaleString("es-AR")}</strong><br>
+      Pedidos: <strong>${resumen.cantidadPedidos}</strong><br><br>
+      <span style="color:#c62828; font-weight:600;">⚠️ El cierre es INMUTABLE: no se puede deshacer.</span>
+    `,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#c62828",
+      cancelButtonColor: "#444",
+      confirmButtonText: "Sí, cerrar turno",
+      cancelButtonText: "Cancelar",
+    });
+
+    if (!result.isConfirmed) return;
 
     setCerrando(true);
     setMensaje("🔄 Cerrando turno...");
 
-    const result = await cerrarCajaDelTurno(fecha, turno);
-    if (result.success) {
+    const resultCierre = await cerrarCajaDelTurno(fecha, turno);
+    if (resultCierre.success) {
       setMensaje("✅ Turno cerrado correctamente");
       await cargar(fecha, turno);
     } else {
-      setMensaje(`❌ ${result.error}`);
+      setMensaje(`❌ ${resultCierre.error}`);
     }
     setCerrando(false);
   };

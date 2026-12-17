@@ -1,4 +1,4 @@
-
+// src/pages/Dashboard.jsx
 import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useRestaurante } from "../context/RestauranteContext";
@@ -9,6 +9,7 @@ import "./Dashboard.css";
 import GestionProductos from "../components/Productos/GestionProductos";
 import GestionMozos from "../components/Mozos/GestionMozos";
 import CierreCaja from "./CierreCaja";
+import Footer from "../components/Footer";
 
 const Dashboard = () => {
   const { loading } = useRestaurante();
@@ -28,14 +29,14 @@ const Dashboard = () => {
     setVistaActual(obtenerVistaInicial());
   }, [location.search]);
 
-const handleSeleccionarModulo = (moduloId) => {
-  if (moduloId === "mesas") {
-    navigate("/dashboard?vista=mesas");
-    return;
-  }
+  const handleSeleccionarModulo = (moduloId) => {
+    if (moduloId === "mesas") {
+      navigate("/dashboard?vista=mesas");
+      return;
+    }
 
-  setVistaActual(moduloId);
-};
+    setVistaActual(moduloId);
+  };
 
   const handleVolverMenu = () => {
     setVistaActual("principal");
@@ -53,31 +54,35 @@ const handleSeleccionarModulo = (moduloId) => {
   }
 
   return (
-    <>
+    <div className="dashboard-layout">
       <Navbar />
 
-      <div className="dashboard-container">
-        {vistaActual === "principal" && (
-          <MenuPrincipal onSeleccionarModulo={handleSeleccionarModulo} />
-        )}
+      <main className="dashboard-main">
+        <div className="dashboard-container">
+          {vistaActual === "principal" && (
+            <MenuPrincipal onSeleccionarModulo={handleSeleccionarModulo} />
+          )}
 
-        {vistaActual === "mesas" && (
-          <GrillaMesas onVolver={handleVolverMenu} />
-        )}
+          {vistaActual === "mesas" && (
+            <GrillaMesas onVolver={handleVolverMenu} />
+          )}
 
-        {vistaActual === "cargar" && (
-          <GestionProductos onVolver={handleVolverMenu} />
-        )}
+          {vistaActual === "cargar" && (
+            <GestionProductos onVolver={handleVolverMenu} />
+          )}
 
-        {vistaActual === "cierre-caja" && (
-          <CierreCaja onVolver={handleVolverMenu} />
-        )}
+          {vistaActual === "cierre-caja" && (
+            <CierreCaja onVolver={handleVolverMenu} />
+          )}
 
-        {vistaActual === "mozos" && (
-          <GestionMozos onVolver={handleVolverMenu} />
-        )}
-      </div>
-    </>
+          {vistaActual === "mozos" && (
+            <GestionMozos onVolver={handleVolverMenu} />
+          )}
+        </div>
+      </main>
+
+      <Footer />
+    </div>
   );
 };
 
