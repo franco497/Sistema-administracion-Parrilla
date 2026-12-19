@@ -1,5 +1,5 @@
 -- ============================================
--- ESQUEMA COMPLETO - SISTEMA PARRILLA MILVER
+-- ESQUEMA COMPLETO - SISTEMA PARRILLA
 -- Backup consolidado para entorno local
 -- ============================================
 
